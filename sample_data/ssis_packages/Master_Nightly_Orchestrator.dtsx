@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+                 DTS:ObjectName="Master_Nightly_Orchestrator"
+                 DTS:CreationName="Microsoft.Package"
+                 DTS:refId="Package">
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager DTS:ObjectName="DWH_Connection" DTS:CreationName="OLEDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager ConnectionString="Data Source=DWHSQL01;Initial Catalog=DWH;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+
+  <DTS:Executables>
+    <DTS:Executable DTS:ObjectName="EPT Load_Customer_Staging" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:refId="Package\EPT Load_Customer_Staging">
+      <DTS:ObjectData>
+        <ExecutePackageTaskData ChildPackageName="Load_Customer_Staging.dtsx" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <DTS:Executable DTS:ObjectName="EPT Load_Claims_From_Flatfile" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:refId="Package\EPT Load_Claims_From_Flatfile">
+      <DTS:ObjectData>
+        <ExecutePackageTaskData ChildPackageName="Load_Claims_From_Flatfile.dtsx" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <DTS:Executable DTS:ObjectName="SQL Exec Build KPI" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:refId="Package\SQL Exec Build KPI">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+            xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"
+            SQLTask:Connection="DWH_Connection"
+            SQLTask:SqlStatementSource="EXEC dbo.usp_BuildKpiCustomerLifetimeValue @LoadDate = ?" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:From="Package\EPT Load_Customer_Staging" DTS:To="Package\EPT Load_Claims_From_Flatfile" />
+    <DTS:PrecedenceConstraint DTS:From="Package\EPT Load_Claims_From_Flatfile" DTS:To="Package\SQL Exec Build KPI" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>
